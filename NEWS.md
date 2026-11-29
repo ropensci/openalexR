@@ -1,5 +1,8 @@
 # openalexR (development version)
 
+* Work conversion keeps contributors with missing author positions and exposes
+  their roles in the nested `authorships$contributor_roles` list-column (#382).
+* Removed the v2.0.0 column name warning from `oa_fetch()` and `oa2df()` (#384).
 * Updated work field coverage for `alternate_titles`, `cited_by_api_url`,
   and `is_pulled`, which are known API fields not surfaced by `oa2df()`.
 * Added `oa_options(corpus = "all")` to include core and expansion works.

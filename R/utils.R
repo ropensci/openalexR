@@ -222,7 +222,8 @@ abstract_build <- function(ab, build = TRUE) {
 #' @param authorships List. Authorships element of paper.
 #'
 #' @return List. A list of one data frame with the processed authors:
-#' id, display_name, orcid, author_position, is_corresponding, affiliations, affiliation_raw
+#' id, display_name, orcid, author_position, is_corresponding, affiliations,
+#' affiliation_raw, and a contributor_roles list-column.
 #' @keywords internal
 process_paper_authors <- function(authorships) {
   if (is.null(authorships)) {
@@ -250,7 +251,13 @@ process_paper_authors <- function(authorships) {
       affiliation_raw = affiliation_raw
     )
 
-    c(l_author, l[c("author_position", "is_corresponding")], affs)
+    l$author_position <- l$author_position %||% NA_character_
+    c(
+      l_author,
+      l[c("author_position", "is_corresponding")],
+      affs,
+      list(contributor_roles = list(l$contributor_roles %||% list()))
+    )
   })
 
   list(rbind_oa_ls(authors_ls))
