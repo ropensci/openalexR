@@ -11,8 +11,7 @@ process_paper_authors(authorships)
 }
 \value{
 List. A list of one data frame with the processed authors:
-id, display_name, orcid, author_position, is_corresponding, affiliations,
-affiliation_raw, and a contributor_roles list-column.
+id, display_name, orcid, author_position, is_corresponding, affiliations, affiliation_raw
 }
 \description{
 Process paper authorships

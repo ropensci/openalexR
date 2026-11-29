@@ -58,40 +58,6 @@ test_that("oa2df preserves authorships with zero or multiple observed ORCIDs (#3
   expect_equal(length(authors$affiliations), 4L)
 })
 
-test_that("oa2df preserves contributors with no author position (#382)", {
-  samples <- readRDS(test_path("fixtures", "entity_list_samples.rds"))
-  work <- samples$works[[1]]
-  author <- work$authorships[[1]]
-  author$contributor_roles <- NULL
-  translator <- author
-  translator$author$display_name <- "Example Translator"
-  translator["author_position"] <- list(NULL)
-  translator$institutions <- list()
-  translator$raw_affiliation_strings <- list()
-  translator$is_corresponding <- FALSE
-  translator$contributor_roles <- list(list(
-    id = "https://openalex.org/contributor-roles/translator",
-    display_name = "Translator"
-  ))
-  work$authorships <- list(author, translator)
-
-  df <- suppressWarnings(oa2df(
-    list(samples$works[[2]], work), entity = "works", verbose = FALSE
-  ))
-  expect_equal(nrow(df), 2L)
-  authors <- df$authorships[[2]]
-  expect_identical(
-    authors$display_name, c(author$author$display_name, "Example Translator")
-  )
-  expect_identical(
-    authors$author_position, c(author$author_position, NA_character_)
-  )
-  expect_identical(authors$is_corresponding, c(author$is_corresponding, FALSE))
-  expect_identical(authors$contributor_roles, list(list(), translator$contributor_roles))
-  expect_identical(show_works(df)$first_author[[2]], author$author$display_name)
-  expect_identical(show_works(df)$last_author[[2]], NA_character_)
-})
-
 test_that("oa2df hoists nested fields for authors, institutions and topics", {
   samples <- readRDS(test_path("fixtures", "entity_list_samples.rds"))
 
