@@ -56,18 +56,6 @@ oa2df <- function(
   abstract = TRUE,
   verbose = TRUE
 ) {
-  if (rlang::is_interactive()) {
-    cli::cli_warn(
-      c(
-        "!" = "{.fn oa_fetch} and {.fn oa2df} now return new names for some columns in openalexR v2.0.0.",
-        "i" = "See NEWS.md for the list of changes.",
-        "i" = "Call {.fn get_coverage} to view all updated columns and their original names in OpenAlex."
-      ),
-      .frequency = "regularly",
-      .frequency_id = "oa2df_column_change"
-    )
-  }
-
   if (length(data) == 0) {
     return(NULL)
   }

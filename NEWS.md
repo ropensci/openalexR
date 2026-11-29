@@ -1,5 +1,6 @@
 # openalexR (development version)
 
+* Removed the v2.0.0 column name warning from `oa_fetch()` and `oa2df()` (#384).
 * Fixed `oa2df()` failing when an authorship has a `NULL` `author_position`
   (such as non-author contributors) or `is_corresponding`, replacing `NULL`
   with `NA`, and updated `show_works()` to ignore `NA` positions (#382).
