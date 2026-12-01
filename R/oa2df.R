@@ -226,6 +226,7 @@ works2df <- function(
     "counts_by_year",
     "ids",
     "type",
+    "study_designs",
     "is_oa",
     "is_oa_anywhere",
     "oa_status",
@@ -283,6 +284,7 @@ works2df <- function(
     "rbind_df", "concepts",
     "rbind_df", "sustainable_development_goals",
     "rbind_df", "funders",
+    "rbind_df", "study_designs",
     "flat", "ids"
   )
   sustainable_cols <- c("id", "display_name", "score")
