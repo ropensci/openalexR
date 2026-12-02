@@ -79,6 +79,7 @@ primary_location.source.type,NA,
 primary_location.version,version,
 primary_topic,NA,first row of `topics`
 publication_date,publication_date,
+publication_date_precision,NA,
 publication_year,publication_year,
 referenced_works,referenced_works,
 referenced_works_count,referenced_works_count,
