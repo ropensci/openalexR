@@ -551,6 +551,21 @@ test_that("oa_fetch for identifiers works with options", {
 #   expect_equal(w1[11:20,], w2)
 # })
 
+test_that("work study design columns have a consistent order", {
+  works <- list(
+    list(id = "W1", study_designs = list(list(display_name = "Trial", id = "trial"))),
+    list(id = "W2", study_designs = list(list(id = "trial", display_name = "Trial"))),
+    list(id = "W3", study_designs = list()),
+    list(id = "W4")
+  )
+
+  designs <- oa2df(works, "works", verbose = FALSE)$study_designs
+  expect_named(designs[[1]], c("id", "display_name"))
+  expect_identical(designs[[1]], designs[[2]])
+  expect_true(is.na(designs[[3]]))
+  expect_true(is.na(designs[[4]]))
+})
+
 test_that("output=raw works", {
   skip_on_cran()
 
