@@ -1,6 +1,9 @@
 #' A function to perform a snowball search
 #' and convert the result to a tibble/data frame.
-#' @param identifier Character vector of openalex identifiers.
+#' @param identifier Character vector of OpenAlex work IDs, such as
+#' "W2741809807". Leave it `NULL` to select the input works with `oa_fetch()`
+#' filters passed through `...` instead, such as `doi` (with or without the
+#' "https://doi.org/" prefix) or `author.orcid`.
 #' @param ... Additional arguments to pass to `oa_fetch` when querying the
 #' input works, such as `doi`.
 #' @param id_type Type of OpenAlex IDs to return. Defaults to "short",

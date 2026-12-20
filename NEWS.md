@@ -1,5 +1,8 @@
 # openalexR (development version)
 
+* Clarified in the `oa_snowball()` documentation that `identifier` takes
+  OpenAlex work IDs and that input works can instead be selected by DOI or
+  other `oa_fetch()` filters passed through `...` (#259).
 * Removed the v2.0.0 column name warning from `oa_fetch()` and `oa2df()` (#384).
 * Fixed `oa2df()` failing when an authorship has a `NULL` `author_position`
   (such as non-author contributors) or `is_corresponding`, replacing `NULL`
