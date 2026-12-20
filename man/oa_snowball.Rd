@@ -17,7 +17,10 @@ oa_snowball(
 )
 }
 \arguments{
-\item{identifier}{Character vector of openalex identifiers.}
+\item{identifier}{Character vector of OpenAlex work IDs, such as
+"W2741809807". Leave it `NULL` to select the input works with `oa_fetch()`
+filters passed through `...` instead, such as `doi` (with or without the
+"https://doi.org/" prefix) or `author.orcid`.}
 
 \item{...}{Additional arguments to pass to `oa_fetch` when querying the
 input works, such as `doi`.}
