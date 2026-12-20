@@ -1,5 +1,9 @@
 # openalexR (development version)
 
+* New article on snowball search with `oa_snowball()`: seeding by DOI or
+  ORCID, filtering each direction, why edge counts can differ from
+  `cited_by_count`, `snowball2df()`, and graph analysis with tidygraph and
+  ggraph (#284).
 * Removed the v2.0.0 column name warning from `oa_fetch()` and `oa2df()` (#384).
 * Fixed `oa2df()` failing when an authorship has a `NULL` `author_position`
   (such as non-author contributors) or `is_corresponding`, replacing `NULL`

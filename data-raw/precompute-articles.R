@@ -13,7 +13,7 @@
 #   Rscript data-raw/precompute-articles.R institution    # just one
 #
 # Requires openalexR installed, plus: knitr dplyr tidyr purrr ggplot2 ragg
-#                                     coro rentrez rrapply
+#                                     coro rentrez rrapply tidygraph ggraph
 
 stopifnot("run me from the package root" = file.exists("DESCRIPTION"))
 

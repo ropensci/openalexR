@@ -1,0 +1,454 @@
+---
+title: "Snowball search"
+---
+
+<!-- Generated from snowball-search.Rmd.orig. Please edit that file, then run
+     Rscript data-raw/precompute-articles.R (or the precompute-articles
+     GitHub Action). Do not edit snowball-search.Rmd directly. -->
+
+
+
+A snowball search starts from a set of works and collects the works connected
+to them through citations, in both directions:
+
+- **forward**: the works that *cite* the input works, and
+- **backward**: the works that are *cited by* the input works (their references).
+
+`oa_snowball()` runs both searches in one call and returns the result as a
+small citation network. This article shows how to seed a search, how to narrow
+each direction with filters, what to expect from the counts, and how to analyse
+the result with [**tidygraph**](https://tidygraph.data-imaginist.com) and
+[**ggraph**](https://ggraph.data-imaginist.com).
+
+
+``` r
+library(openalexR)
+library(dplyr)
+library(tidygraph)
+library(ggraph)
+```
+
+# Basics
+
+Here we start from two papers on dyslexia, identified by their OpenAlex IDs.
+
+
+``` r
+snowball_docs <- oa_snowball(
+  identifier = c("W1964141474", "W1963991285"),
+  verbose = TRUE
+)
+#> Requesting url:
+#> <https://api.openalex.org/works?filter=openalex%3AW1964141474%7CW1963991285>
+#> ℹ Getting 1 page of results with a total of 2 records...
+#> Collecting all documents citing the target papers...
+#> Requesting url:
+#> <https://api.openalex.org/works?filter=cites%3AW1963991285%7CW1964141474>
+#> ℹ Getting 5 pages of results with a total of 843 records...
+#> Collecting all documents cited by the target papers...
+#> Requesting url:
+#> <https://api.openalex.org/works?filter=cited_by%3AW1963991285%7CW1964141474>
+#> ℹ Getting 1 page of results with a total of 89 records...
+```
+
+Under the hood, `oa_snowball()` makes three `oa_fetch()` calls: one for the
+input works, one with the `cites` filter (forward), and one with the
+`cited_by` filter (backward). The result is a list of two data frames.
+
+`nodes` holds one row per work, in the same format as the output of
+`oa_fetch()`, plus a final column `oa_input` that is `TRUE` for the input works:
+
+
+``` r
+snowball_docs$nodes |>
+  select(id, display_name, publication_year, cited_by_count, oa_input) |>
+  head()
+#> # A tibble: 6 × 5
+#>   id          display_name              publication_year cited_by_count oa_input
+#>   <chr>       <chr>                                <int>          <int> <lgl>   
+#> 1 W1963991285 Intact But Less Accessib…             2013            560 TRUE    
+#> 2 W1964141474 Neurobiology of dyslexia              2014            418 TRUE    
+#> 3 W4253187683 Developmental Dyslexia                2015            933 FALSE   
+#> 4 W1983206981 Sensory theories of deve…             2014            553 FALSE   
+#> 5 W1588398182 Reading in the brain of …             2015            424 FALSE   
+#> 6 W4319334505 Sex and gender in neurod…             2023            337 FALSE
+
+count(snowball_docs$nodes, oa_input)
+#> # A tibble: 2 × 2
+#>   oa_input     n
+#>   <lgl>    <int>
+#> 1 FALSE      930
+#> 2 TRUE         2
+```
+
+`edges` holds one row per citation, with two columns `from` and `to`. A row
+`A, B` means that A cites B. Every edge has an input work at one end or both:
+edges *to* an input work come from the forward search, and edges *from* an
+input work come from the backward search.
+
+
+``` r
+snowball_docs$edges
+#> # A tibble: 985 × 2
+#>    from        to         
+#>    <chr>       <chr>      
+#>  1 W4253187683 W1963991285
+#>  2 W1983206981 W1963991285
+#>  3 W1588398182 W1963991285
+#>  4 W1964141474 W1963991285
+#>  5 W4319334505 W1964141474
+#>  6 W2614350785 W1964141474
+#>  7 W2200229034 W1964141474
+#>  8 W2144288786 W1964141474
+#>  9 W2285935892 W1963991285
+#> 10 W2529731395 W1963991285
+#> # ℹ 975 more rows
+
+ids <- c("W1964141474", "W1963991285")
+snowball_docs$edges |>
+  mutate(direction = if_else(to %in% ids, "forward", "backward")) |>
+  count(direction)
+#> # A tibble: 2 × 2
+#>   direction     n
+#>   <chr>     <int>
+#> 1 backward     92
+#> 2 forward     893
+```
+
+By default, IDs are returned in their short form (`W1964141474`). Use
+`id_type = "original"` to keep the full `https://openalex.org/` URLs.
+
+# Seeding the search
+
+Any argument in `...` is passed to the `oa_fetch()` call that retrieves the
+input works, so you can seed the search with anything `oa_fetch()` accepts,
+not only OpenAlex IDs.
+
+## By DOI
+
+
+``` r
+snowball_doi <- oa_snowball(
+  doi = c("10.1145/3383583.3398584", "10.48550/arxiv.2007.14454")
+)
+
+snowball_doi$nodes |>
+  filter(oa_input) |>
+  select(id, doi, display_name)
+#> # A tibble: 2 × 3
+#>   id          doi                                       display_name            
+#>   <chr>       <chr>                                     <chr>                   
+#> 1 W3046863325 https://doi.org/10.1145/3383583.3398584   Trends of Publications'…
+#> 2 W3045921891 https://doi.org/10.48550/arxiv.2007.14454 Measuring prominence of…
+```
+
+## By author ORCID
+
+Here the input works are those authored by two researchers and published in
+the last quarter of 2022. We also restrict both directions to works published
+from 2022-10-01 onward, using the filters described in the next section.
+
+
+``` r
+orcids <- c("0000-0003-3737-6565", "0000-0002-8517-9411")
+
+snowball_orcid <- oa_snowball(
+  author.orcid = orcids,
+  from_publication_date = "2022-10-01",
+  to_publication_date = "2022-12-31",
+  citing_params = list(from_publication_date = "2022-10-01"),
+  cited_by_params = list(from_publication_date = "2022-10-01")
+)
+#> Warning: ! The following works have truncated lists of authors: "W4308429122" and
+#>   "W4311249176".
+#> ℹ Query each work separately by its identifier to get full list of authors.
+#> ℹ For example: `lapply(c("W4308429122", "W4311249176"), \(x)
+#>   oa_fetch(identifier = x))`
+#> ℹ Details at <https://developers.openalex.org/api-reference/authors>.
+
+snowball_orcid$nodes |>
+  select(id, publication_date, oa_input)
+#> # A tibble: 232 × 3
+#>    id          publication_date oa_input
+#>    <chr>       <date>           <lgl>   
+#>  1 W4308429122 2022-11-07       TRUE    
+#>  2 W4311249176 2022-12-13       TRUE    
+#>  3 W4311473225 2022-12-14       TRUE    
+#>  4 W4307035348 2022-10-21       TRUE    
+#>  5 W4309822196 2022-11-22       TRUE    
+#>  6 W4412091375 2025-07-07       FALSE   
+#>  7 W4385370032 2023-07-28       FALSE   
+#>  8 W4408579942 2025-03-18       FALSE   
+#>  9 W7131103232 2026-02-23       FALSE   
+#> 10 W4318940495 2023-02-02       FALSE   
+#> # ℹ 222 more rows
+```
+
+# Filtering each direction
+
+Filters in `...` only apply to the input works. To filter the forward and
+backward searches, pass a list of arguments to `citing_params` (works citing
+the inputs) and `cited_by_params` (works cited by the inputs). Each list is
+passed on to the corresponding `oa_fetch()` call.
+
+This is useful for well-cited papers, where an unfiltered search can return
+thousands of works. The paper below has a few hundred connections. Here we
+keep only the works that cite it within a year of its publication, and only
+the references published in the ten years before it:
+
+
+``` r
+x <- oa_fetch(doi = "10.1038/s41586-022-05258-z")
+
+x$cited_by_count + length(x$referenced_works[[1]])
+#> [1] 351
+
+snowball_window <- oa_snowball(
+  identifier = x$id,
+  citing_params = list(to_publication_date = x$publication_date + 365),
+  cited_by_params = list(from_publication_date = x$publication_date - 3650)
+)
+
+nrow(snowball_window$nodes)
+#> [1] 102
+```
+
+
+``` r
+hist(snowball_window$nodes$publication_date, "years", freq = TRUE,
+     main = NULL, xlab = "Publication date")
+abline(v = x$publication_date, col = "red", lwd = 3)
+```
+
+<div class="figure">
+<img src="figure/snowball-search-snowball-window-hist-1.png" alt="plot of chunk snowball-window-hist" width="100%" />
+<p class="caption">plot of chunk snowball-window-hist</p>
+</div>
+
+Because a date window gives the same subset every time, it is also a
+convenient way to get a small, stable output while you build an analysis
+pipeline.
+
+`citing_params` and `cited_by_params` also accept `options`. For example,
+`options = list(select = ...)` returns fewer fields per work; `oa_snowball()`
+always adds `id` and `referenced_works` to `select`, since it needs them to
+build the edges.
+
+Before running a search on a well-cited paper, you can check how many works
+each direction would return with `count_only = TRUE`:
+
+
+``` r
+oa_fetch(cites = "W1964141474", count_only = TRUE)$count
+#> [1] 380
+oa_fetch(cited_by = "W1964141474", count_only = TRUE)$count
+#> [1] 63
+```
+
+# Why do the counts not match?
+
+A common question is why the number of edges pointing to an input work is
+smaller (or, sometimes, larger) than its `cited_by_count`, or why the number
+of edges leaving it is smaller than `length(referenced_works)`
+([#178](https://github.com/ropensci/openalexR/issues/178)).
+
+
+``` r
+inputs <- snowball_docs$nodes |>
+  filter(oa_input)
+
+tibble(
+  id = inputs$id,
+  cited_by_count = inputs$cited_by_count,
+  forward_edges = as.vector(table(factor(snowball_docs$edges$to, inputs$id))),
+  referenced_works = lengths(inputs$referenced_works),
+  backward_edges = as.vector(table(factor(snowball_docs$edges$from, inputs$id)))
+)
+#> # A tibble: 2 × 5
+#>   id          cited_by_count forward_edges referenced_works backward_edges
+#>   <chr>                <int>         <int>            <int>          <int>
+#> 1 W1963991285            560           513               30             30
+#> 2 W1964141474            418           380               63             63
+```
+
+Some reasons, all of them on the OpenAlex side or by design:
+
+- `cited_by_count` is a number stored on the work record. The forward search
+  is a separate query (the `cites` filter) that returns the works the API
+  finds at the time of the request. The two are not guaranteed to agree.
+- `referenced_works` lists IDs as they appear on the work record. An edge is
+  kept only if the referenced work is also returned by the backward search,
+  so references to works that the API no longer returns (for example, deleted
+  or merged records) are dropped.
+- OpenAlex is updated continuously. Running the same search twice, a few hours
+  or days apart, can give slightly different networks, especially for recent
+  works whose citations are still being added
+  ([#290](https://github.com/ropensci/openalexR/issues/290)).
+- Any filter you pass in `citing_params` or `cited_by_params` reduces the
+  result on purpose.
+
+In practice, treat the forward edges as a lower bound of the works citing the
+inputs that you can actually retrieve. If you need a network that does not
+change between runs, save the result (for example with `saveRDS()`), or work
+from an [OpenAlex snapshot](https://developers.openalex.org/download-all-data/openalex-snapshot).
+
+# Flattening with `snowball2df()`
+
+`snowball2df()` (also available as `oa2df(x, entity = "snowball")`) turns the
+network into a single data frame, one row per work, which is easier to read in
+a spreadsheet. It appends six columns:
+
+- `citing` and `backward_count`: the works in the network that this work cites;
+- `cited_by` and `forward_count`: the works in the network that cite this work;
+- `connection` and `connection_count`: both of the above.
+
+These counts only include works in the network. For input works,
+`forward_count` therefore matches the forward edges above, not
+`cited_by_count`.
+
+
+``` r
+flat_snow <- snowball2df(snowball_docs)
+
+flat_snow |>
+  select(id, oa_input, backward_count, forward_count, connection_count) |>
+  arrange(desc(connection_count)) |>
+  head()
+#> # A tibble: 6 × 5
+#>   id          oa_input backward_count forward_count connection_count
+#>   <chr>       <lgl>             <dbl>         <dbl>            <dbl>
+#> 1 W1963991285 TRUE                 30           513              543
+#> 2 W1964141474 TRUE                 63           380              443
+#> 3 W1201879732 FALSE                 2             0                2
+#> 4 W2065059368 FALSE                 0             2                2
+#> 5 W2066096519 FALSE                 0             2                2
+#> 6 W2084363893 FALSE                 0             2                2
+```
+
+# Analysis with tidygraph and ggraph
+
+The output of `oa_snowball()` can be turned into a graph directly with
+`tidygraph::as_tbl_graph()`:
+
+
+``` r
+snowball_graph <- as_tbl_graph(snowball_docs)
+snowball_graph
+#> # A tbl_graph: 932 nodes and 985 edges
+#> #
+#> # A directed acyclic simple graph with 1 component
+#> #
+#> # Node Data: 932 × 46 (active)
+#>    id          title    display_name authorships abstract doi   publication_date
+#>    <chr>       <chr>    <chr>        <list>      <chr>    <chr> <date>          
+#>  1 W1963991285 Intact … Intact But … <tibble>    "Dyslex… http… 2013-12-05      
+#>  2 W1964141474 Neurobi… Neurobiolog… <tibble>     <NA>    http… 2014-10-04      
+#>  3 W4253187683 Develop… Development… <tibble>    "This r… http… 2015-01-16      
+#>  4 W1983206981 Sensory… Sensory the… <tibble>     <NA>    http… 2014-11-05      
+#>  5 W1588398182 Reading… Reading in … <tibble>    "We use… http… 2015-01-27      
+#>  6 W4319334505 Sex and… Sex and gen… <tibble>     <NA>    http… 2023-02-06      
+#>  7 W2614350785 Arithme… Arithmetic … <tibble>    "Brain … http… 2017-05-17      
+#>  8 W2200229034 Prepart… Prepartum a… <tibble>    "BACKGR… http… 2015-12-18      
+#>  9 W2144288786 Home Re… Home Readin… <tibble>    "BACKGR… http… 2015-09-01      
+#> 10 W2285935892 Music a… Music and D… <tibble>    "Numero… http… 2016-01-22      
+#> # ℹ 922 more rows
+#> # ℹ 39 more variables: publication_year <int>, fwci <dbl>,
+#> #   cited_by_count <int>, counts_by_year <list>, ids <list>, type <chr>,
+#> #   study_designs <list>, is_oa <lgl>, is_oa_anywhere <lgl>, oa_status <chr>,
+#> #   oa_url <chr>, any_repository_has_fulltext <lgl>, source_display_name <chr>,
+#> #   source_id <chr>, issn_l <chr>, host_organization <chr>,
+#> #   host_organization_name <chr>, landing_page_url <chr>, pdf_url <chr>, …
+#> #
+#> # Edge Data: 985 × 2
+#>    from    to
+#>   <int> <int>
+#> 1     3     1
+#> 2     4     1
+#> 3     5     1
+#> # ℹ 982 more rows
+```
+
+Since every edge touches an input work, the degree of a non-input work is the
+number of citation links it has with the input works. Keeping the input works
+plus the works with a degree above one leaves, in practice, the works linked to
+both input papers:
+
+
+``` r
+shared_graph <- snowball_graph |>
+  filter(oa_input | centrality_degree(mode = "all") > 1)
+
+shared_graph
+#> # A tbl_graph: 56 nodes and 109 edges
+#> #
+#> # A directed acyclic simple graph with 1 component
+#> #
+#> # Node Data: 56 × 46 (active)
+#>    id          title    display_name authorships abstract doi   publication_date
+#>    <chr>       <chr>    <chr>        <list>      <chr>    <chr> <date>          
+#>  1 W1963991285 Intact … Intact But … <tibble>    "Dyslex… http… 2013-12-05      
+#>  2 W1964141474 Neurobi… Neurobiolog… <tibble>     <NA>    http… 2014-10-04      
+#>  3 W2256910178 Multipl… Multiple Ca… <tibble>    "Althou… http… 2015-09-22      
+#>  4 W2285898800 Tacklin… Tackling th… <tibble>    "Develo… http… 2016-02-02      
+#>  5 W2525314524 Neurobi… Neurobiolog… <tibble>     <NA>    http… 2016-10-01      
+#>  6 W2561712047 Dysfunc… Dysfunction… <tibble>     <NA>    http… 2016-12-01      
+#>  7 W2463406208 Integra… Integrating… <tibble>     <NA>    http… 2016-06-27      
+#>  8 W3165689557 The Neu… The Neurolo… <tibble>    "In a n… http… 2021-05-27      
+#>  9 W2742672178 Early d… Early dynam… <tibble>    "Neural… http… 2017-08-08      
+#> 10 W3083935107 Selecti… Selective e… <tibble>    "The ph… http… 2020-09-08      
+#> # ℹ 46 more rows
+#> # ℹ 39 more variables: publication_year <int>, fwci <dbl>,
+#> #   cited_by_count <int>, counts_by_year <list>, ids <list>, type <chr>,
+#> #   study_designs <list>, is_oa <lgl>, is_oa_anywhere <lgl>, oa_status <chr>,
+#> #   oa_url <chr>, any_repository_has_fulltext <lgl>, source_display_name <chr>,
+#> #   source_id <chr>, issn_l <chr>, host_organization <chr>,
+#> #   host_organization_name <chr>, landing_page_url <chr>, pdf_url <chr>, …
+#> #
+#> # Edge Data: 109 × 2
+#>    from    to
+#>   <int> <int>
+#> 1     2     1
+#> 2     3     1
+#> 3     3     2
+#> # ℹ 106 more rows
+```
+
+
+``` r
+ggraph(shared_graph, layout = "stress") +
+  geom_edge_link(aes(alpha = after_stat(index)), show.legend = FALSE) +
+  geom_node_point(aes(fill = oa_input, size = cited_by_count), shape = 21) +
+  geom_node_label(aes(filter = oa_input, label = id), nudge_y = 0.2, size = 3) +
+  scale_size(range = c(3, 10), guide = "none") +
+  scale_fill_manual(values = c("#1A5878", "#C44237"), na.value = "grey", name = "") +
+  theme_graph() +
+  guides(fill = "none")
+```
+
+<div class="figure">
+<img src="figure/snowball-search-snowball-ggraph-1.png" alt="plot of chunk snowball-ggraph" width="100%" />
+<p class="caption">plot of chunk snowball-ggraph</p>
+</div>
+
+You can also compute node-level measures and pull them back into a data frame,
+for example to find the most connected works in the network:
+
+
+``` r
+snowball_graph |>
+  mutate(degree = centrality_degree(mode = "all")) |>
+  as_tibble() |>
+  filter(!oa_input) |>
+  select(id, display_name, publication_year, degree) |>
+  arrange(desc(degree)) |>
+  head()
+#> # A tibble: 6 × 4
+#>   id          display_name                               publication_year degree
+#>   <chr>       <chr>                                                 <int>  <dbl>
+#> 1 W2256910178 Multiple Causal Links Between Magnocellul…             2015      2
+#> 2 W2285898800 Tackling the ‘dyslexia paradox’: reading …             2016      2
+#> 3 W2525314524 Neurobiology of Congenital Amusia                      2016      2
+#> 4 W2561712047 Dysfunction of Rapid Neural Adaptation in…             2016      2
+#> 5 W2463406208 Integrating MRI brain imaging studies of …             2016      2
+#> 6 W3165689557 The Neurological Basis of Developmental D…             2021      2
+```
