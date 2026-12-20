@@ -55,6 +55,8 @@ jobs:
             any::coro
             any::rentrez
             any::rrapply
+            any::tidygraph
+            any::ggraph
             any::pkgdown
             local::.
 
