@@ -2,7 +2,7 @@
 % Please edit documentation in R/oa_ngrams.R
 \name{oa_ngrams}
 \alias{oa_ngrams}
-\title{Get N-grams of works}
+\title{Get N-grams of works (deprecated)}
 \usage{
 oa_ngrams(
   works_identifier,
@@ -26,31 +26,16 @@ To shorten the printed query URL, set the environment variable openalexR.print
 to the number of characters to print: \code{Sys.setenv(openalexR.print = 70)}.}
 }
 \value{
-A data frame of paper metadata and a list-column of ngrams.
+A zero-row tibble with columns \code{id}, \code{doi}, \code{count}, and \code{ngrams}.
 }
 \description{
-Some work entities in OpenAlex include N-grams (word sequences and their frequencies) of their full text.
-The N-grams are obtained from Internet Archive, which uses the spaCy parser to index scholarly works.
-See <https://developers.openalex.org/guides/deprecations> for coverage and more technical details.
-}
-\note{
-A faster implementation is available for `curl` >= v5.0.0, and `oa_ngrams` will issue a one-time message
-about this. This can be suppressed with `options("oa_ngrams.message.curlv5" = FALSE)`.
+\code{oa_ngrams()} is deprecated because OpenAlex no longer offers the n-grams
+endpoint. Calling it emits a deprecation warning and returns a zero-row
+tibble without making API requests. See
+<https://developers.openalex.org/guides/deprecations> for details.
 }
 \examples{
 \dontrun{
-
-ngrams_data <- oa_ngrams(c("W1963991285", "W1964141474"))
-
-# 10 most common ngrams in the first work
-first_paper_ngrams <- ngrams_data$ngrams[[1]]
-first_paper_ngrams[
-  order(first_paper_ngrams$ngram_count, decreasing = TRUE),
-][
-  1:10,
-]
-
-# Missing N-grams are `NULL` in the `ngrams` list-column
-oa_ngrams("https://openalex.org/W2284876136")
+oa_ngrams(c("W1963991285", "W1964141474"))
 }
 }

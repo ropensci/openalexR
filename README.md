@@ -571,17 +571,16 @@ ggraph(graph = as_tbl_graph(snowball_docs), layout = "stress") +
 
 <img src="man/figures/README-snowballing-1.png" alt="" width="100%" />
 
-## 🌾 N-grams
+## 🌾 N-grams (deprecated)
 
-**Update 2024-09-15**: The n-gram API endpoint is [not currently in
-service](https://developers.openalex.org/guides/deprecations). The
-following code chunk is not evaluated.
+`oa_ngrams()` is deprecated because OpenAlex no longer offers the
+[n-grams API endpoint](https://developers.openalex.org/guides/deprecations).
+Calling `oa_ngrams()` now emits a deprecation warning and returns a
+zero-row tibble without making API requests.
 
-OpenAlex offers (limited) support for [fulltext
-N-grams](https://developers.openalex.org/guides/deprecations) of Work
-entities (these have IDs starting with `"W"`). Given a vector of work
-IDs, `oa_ngrams` returns a dataframe of N-gram data (in the `ngrams`
-list-column) for each work.
+The unevaluated historical example below shows how `oa_ngrams()`
+previously returned fulltext N-grams in an `ngrams` list-column when the
+endpoint was active:
 
 ``` r
 ngrams_data <- oa_ngrams(
@@ -608,12 +607,6 @@ ngrams_data |>
     y = NULL
   )
 ```
-
-`oa_ngrams` can sometimes be slow because the N-grams data can get
-pretty big, but given that the N-grams are
-[`"cached via CDN"`](https://developers.openalex.org/guides/deprecations),
-you may also consider parallelizing for this special case (`oa_ngrams`
-does this automatically if you have `{curl} >= v5.0.0`).
 
 ## 💫 About OpenAlex
 

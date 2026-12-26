@@ -1,15 +1,24 @@
-test_that("oa_ngrams works", {
-  skip(message = "Skipping") # TODO to remove
+test_that("oa_ngrams is deprecated and returns a zero-row tibble", {
+  expect_warning(
+    res <- oa_ngrams(
+      works_identifier = c("W1964141474", "W1963991285"),
+      verbose = TRUE
+    ),
+    regexp = "deprecated",
+    class = if (getRversion() >= "3.6.0") "deprecatedWarning"
+  )
 
-  skip_on_cran()
+  expect_s3_class(res, "tbl_df")
+  expect_equal(nrow(res), 0L)
+  expect_named(res, c("id", "doi", "count", "ngrams"))
+  expect_type(res$ngrams, "list")
+})
 
-  # Single paper ngram search ####
-  works_multi <- c("W2317271409")
-  ngram_multi <- oa_ngrams(works_multi)
-
-  expect_equal(nrow(ngram_multi), length(works_multi))
-
-  first_ngram <- ngram_multi$ngrams[[1]]
-  expect_s3_class(first_ngram, "data.frame")
-  expect_true(ncol(first_ngram) >= 4)
+test_that("oa_ngrams warns even when called with no arguments", {
+  expect_warning(
+    res <- oa_ngrams(),
+    regexp = "deprecated",
+    class = if (getRversion() >= "3.6.0") "deprecatedWarning"
+  )
+  expect_equal(nrow(res), 0L)
 })

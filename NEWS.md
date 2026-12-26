@@ -1,5 +1,7 @@
 # openalexR (development version)
 
+* Deprecated `oa_ngrams()` because OpenAlex no longer offers the n-grams
+  endpoint (#281).
 * Removed the v2.0.0 column name warning from `oa_fetch()` and `oa2df()` (#384).
 * Fixed `oa2df()` failing when an authorship has a `NULL` `author_position`
   (such as non-author contributors) or `is_corresponding`, replacing `NULL`
