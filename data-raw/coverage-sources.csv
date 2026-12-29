@@ -1,4 +1,5 @@
 ﻿original,oa2df,comment
+abbreviated_title,NA,
 alternate_titles,alternate_titles,
 apc_prices,"apc_prices.currency, apc_prices.price",
 apc_usd,apc_usd,
@@ -27,6 +28,7 @@ is_in_scielo,is_in_scielo,
 is_oa,is_oa,
 is_ojs,is_ojs,
 is_preprint_repository,is_preprint_repository,
+is_suspected_hijacked,NA,
 issn,issn,
 issn_l,issn_l,
 last_publication_year,last_publication_year,
