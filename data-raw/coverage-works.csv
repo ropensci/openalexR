@@ -1,5 +1,6 @@
 ﻿original,oa2df,comment
 abstract_inverted_index,abstract,reconstructed from inverted index
+ai_disclosure,NA,
 apc_list.currency,apc.currency,
 apc_list.provenance,apc.provenance,
 apc_list.value,apc.value,
@@ -29,6 +30,7 @@ display_name,display_name,
 doi,doi,
 funders,funders,
 fwci,fwci,
+has_ai_disclosure,NA,
 has_content,NA,
 has_fulltext,NA,
 id,id,
