@@ -217,17 +217,17 @@ multi_insts <- works %>%
     institutions = list(unique(authorships$institution_display_name)),
     .keep = "none"
   )
-#> Warning: There were 203 warnings in `mutate()`.
+#> Warning: There were 210 warnings in `mutate()`.
 #> The first warning was:
 #> ℹ In argument: `institutions =
 #>   list(unique(authorships$institution_display_name))`.
 #> ℹ In row 1.
 #> Caused by warning:
 #> ! Unknown or uninitialised column: `institution_display_name`.
-#> ℹ Run `dplyr::last_dplyr_warnings()` to see the 202 remaining warnings.
+#> ℹ Run `dplyr::last_dplyr_warnings()` to see the 209 remaining warnings.
 
 multi_insts
-#> # A tibble: 203 × 2
+#> # A tibble: 210 × 2
 #> # Rowwise: 
 #>    openalex    institutions
 #>    <chr>       <list>      
@@ -241,7 +241,7 @@ multi_insts
 #>  8 W3040069742 <NULL>      
 #>  9 W3003683721 <NULL>      
 #> 10 W3025370095 <NULL>      
-#> # ℹ 193 more rows
+#> # ℹ 200 more rows
 
 # institutions of the first work
 str(multi_insts[1, "institutions"])

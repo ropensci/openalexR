@@ -42,8 +42,8 @@ oa_fetch(
 |University of Pennsylvania Health System   |https://ror.org/04h81rw26 |
 |Indiana University of Pennsylvania         |https://ror.org/0511cmw96 |
 |California University of Pennsylvania      |https://ror.org/01spssf70 |
-|University of Pennsylvania Press           |https://ror.org/03xwa9562 |
 |Cheyney University of Pennsylvania         |https://ror.org/02nckwn80 |
+|University of Pennsylvania Press           |https://ror.org/03xwa9562 |
 
 
 
@@ -82,22 +82,23 @@ uf_df <- closed_access %>%
 
 uf_df
 #>     key count_ca key_display_name count_oa
-#> 1  2020     3127             2020     7884
-#> 2  2021     3032             2021     8101
-#> 3  2018     2970             2018     6322
-#> 4  2026     2874             2026     8471
-#> 5  2014     2827             2014     5219
-#> 6  2019     2824             2019     6526
-#> 7  2017     2758             2017     5763
-#> 8  2015     2743             2015     5460
-#> 9  2013     2714             2013     5082
-#> 10 2022     2673             2022     7948
-#> 11 2016     2654             2016     5674
-#> 12 2025     2525             2025     9313
-#> 13 2023     2434             2023     8225
-#> 14 2024     2386             2024     8667
-#> 15 2012      827             2012     1451
-#> 16 2027       NA             2027        2
+#> 1  2026     3202             2026     9085
+#> 2  2020     3067             2020     7939
+#> 3  2021     2969             2021     8177
+#> 4  2018     2919             2018     6553
+#> 5  2014     2776             2014     5359
+#> 6  2019     2761             2019     6717
+#> 7  2017     2730             2017     6011
+#> 8  2015     2692             2015     5729
+#> 9  2013     2680             2013     5207
+#> 10 2022     2650             2022     7988
+#> 11 2016     2603             2016     5906
+#> 12 2025     2533             2025     9313
+#> 13 2023     2493             2023     8220
+#> 14 2024     2430             2024     8689
+#> 15 2012      805             2012     1471
+#> 16 2027        3             2027       17
+#> 17 2028       NA             2028        2
 ```
 
 Finally, we compare the number of open vs. closed access articles over the years:
