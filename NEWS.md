@@ -1,5 +1,9 @@
 # openalexR (development version)
 
+* New article on snowball search with `oa_snowball()`: seeding by DOI or
+  ORCID, filtering each direction, why edge counts can differ from
+  `cited_by_count`, `snowball2df()`, and graph analysis with tidygraph and
+  ggraph (#284).
 * Clarified in the `oa_snowball()` documentation that `identifier` takes
   OpenAlex work IDs and that input works can instead be selected by DOI or
   other `oa_fetch()` filters passed through `...` (#259).
